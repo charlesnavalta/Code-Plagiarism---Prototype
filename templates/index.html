@@ -3,127 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LogicGuard - Batch Plagiarism Analysis</title>
-    <style>
-        /* --- CSS VARIABLES & RESET --- */
-        :root {
-            --primary: #2c3e50;    /* Deep Blue */
-            --accent: #3498db;     /* Bright Blue */
-            --bg: #f4f7f6;         /* Light Gray */
-            --white: #ffffff;
-            /* USER PREFERRED COLORS */
-            --red-high: #d32f2f;   /* Red for High Plagiarism */
-            --green-low: #388e3c;  /* Green for Safe/Low */
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg);
-            margin: 0;
-            padding: 50px 20px;
-            display: flex;
-            justify-content: center;
-            color: #333;
-        }
-
-        .container {
-            background-color: var(--white);
-            width: 100%;
-            max-width: 800px;
-            padding: 2.5rem;
-            border-radius: 12px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
-        }
-
-        h1 { color: var(--primary); text-align: center; margin: 0 0 0.5rem 0; font-size: 2rem; }
-        .subtitle { text-align: center; color: #7f8c8d; margin-bottom: 2.5rem; }
-
-        /* UPLOAD SECTION */
-        .upload-box {
-            border: 2px dashed #bdc3c7;
-            border-radius: 8px;
-            background: #fafafa;
-            transition: all 0.3s;
-            margin-bottom: 1.5rem;
-            position: relative;
-        }
-        
-        .upload-box:hover { border-color: var(--accent); background: #f0f8ff; }
-
-        .upload-label {
-            display: block;
-            padding: 3rem 1rem;
-            text-align: center;
-            cursor: pointer;
-            width: 100%;
-            height: 100%;
-            box-sizing: border-box; 
-        }
-
-        .upload-label strong { font-size: 1.2rem; color: var(--primary); display: block; margin-bottom: 5px; }
-        .upload-label small { color: #95a5a6; }
-
-        button, .btn-restart {
-            width: 100%;
-            padding: 1.2rem;
-            background-color: var(--primary);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 1.1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.2s;
-            display: block;
-            text-align: center;
-            text-decoration: none;
-            box-sizing: border-box;
-        }
-        button:hover, .btn-restart:hover { background-color: var(--accent); }
-        button:disabled { background-color: #95a5a6; cursor: not-allowed; }
-
-        /* RESULTS TABLE */
-        .results-section { margin-top: 1rem; animation: fadeIn 0.5s ease-out; }
-        h3 { border-bottom: 2px solid #eee; padding-bottom: 10px; color: var(--primary); margin-bottom: 15px; }
-        table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #ddd; }
-        th { background-color: var(--primary); color: var(--white); font-weight: 600; }
-        tr:hover { background-color: #f8f9fa; }
-
-        /* --- LOGIC COLORS (FROM YOUR REQUEST) --- */
-        .high { color: var(--red-high); font-weight: bold; }
-        .low { color: var(--green-low); font-weight: bold; }
-        
-        .summary-box {
-            background: #e8f8f5;
-            border: 1px solid #d1f2eb;
-            padding: 15px;
-            border-radius: 8px;
-            text-align: center;
-            margin-bottom: 30px;
-            color: var(--green-low);
-        }
-
-        .empty-state {
-            text-align: center;
-            color: var(--green-low);
-            padding: 20px;
-            background: #e8f8f5;
-            border-radius: 8px;
-            border: 1px solid #d1f2eb;
-            margin-bottom: 20px;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-    </style>
+    <title>Falsicode.</title>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    
 </head>
 <body>
 
     <div class="container">
-        <h1>LogicGuard Batch Processor</h1>
+        <h1>Falsicode Prototype</h1>
+        <p class="subtitle">System Accept Python and Java Source Code.</p>
         <p class="subtitle">Upload all student files to detect cross-plagiarism.</p>
 
         {% if not file_count or file_count == 0 %}
@@ -133,11 +22,11 @@
                 <div class="upload-box">
                     <label for="submissions" class="upload-label">
                         <strong id="file-label-text">Click to Select Class Submissions</strong>
-                        <small>Hold Ctrl/Cmd to select multiple .py or .txt files</small>
+                        <small>Hold Ctrl/Cmd to select multiple .py, .java, or .txt files</small>
                     </label>
                     
-                    <input type="file" name="submissions" id="submissions" accept=".py,.txt" multiple required style="display: none;" 
-                           onchange="updateLabel(this)">
+                    <input type="file" name="submissions" id="submissions" accept=".py,.java,.txt" multiple required style="display: none;" 
+                            onchange="updateLabel(this)">
                 </div>
 
                 <button type="submit" id="submitBtn">Run Batch Analysis</button>

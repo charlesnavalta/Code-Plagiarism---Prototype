@@ -1,6 +1,7 @@
 import os
 import ast
-from flask import Flask, render_template, request, jsonify
+import javalang  # Ensure this is installed: pip install javalang
+from flask import Flask, render_template, request
 from werkzeug.utils import secure_filename
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -14,11 +15,11 @@ if not os.path.exists(UPLOAD_FOLDER):
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 # ==============================
-# SMART AST TOKENIZER (Fixed: DFS Traversal)
+# PYTHON AST TOKENIZER
 # ==============================
 class ASTTokenExtractor(ast.NodeVisitor):
     """
-    Traverses the AST in Depth-First Search (DFS) order.
+    Traverses the Python AST in Depth-First Search (DFS) order.
     Guarantees tokens match the actual execution flow.
     """
     def __init__(self):
@@ -29,22 +30,22 @@ class ASTTokenExtractor(ast.NodeVisitor):
         
         # Normalize identifiers to focus on structure
         if isinstance(node, ast.Name): 
-            self.tokens.append(f"{node_type}_ID")
+            self.tokens.append("Name_ID")
         elif isinstance(node, ast.Constant): 
-            self.tokens.append(f"{node_type}_CONST")
+            self.tokens.append("Constant_CONST")
         elif isinstance(node, ast.FunctionDef): 
-            self.tokens.append(f"{node_type}_FUNC")
+            self.tokens.append("FunctionDef_FUNC")
         elif isinstance(node, ast.Call): 
-            self.tokens.append(f"{node_type}_CALL")
+            self.tokens.append("Call_CALL")
         elif isinstance(node, ast.ClassDef): 
-            self.tokens.append(f"{node_type}_CLASS")
+            self.tokens.append("ClassDef_CLASS")
         else: 
             self.tokens.append(node_type)
             
         # Continue traversing down the tree to children nodes
         ast.NodeVisitor.generic_visit(self, node)
 
-def get_ast_tokens(content):
+def get_python_ast_tokens(content):
     try:
         tree = ast.parse(content)
         extractor = ASTTokenExtractor()
@@ -54,14 +55,52 @@ def get_ast_tokens(content):
         return []
 
 # ==============================
-# DOCUMENT BUILDER (Fixed: No more Double N-gramming)
+# JAVA AST TOKENIZER
 # ==============================
-def code_to_document(code):
+def get_java_ast_tokens(content):
     """
-    Converts AST tokens into a flat, space-separated string.
-    Leaves the sliding window math to Sklearn.
+    Parses Java code and maps its AST nodes to match the Python token naming convention
+    so the TF-IDF vectorizer can compare them seamlessly.
     """
-    tokens = get_ast_tokens(code)
+    try:
+        tree = javalang.parse.parse(content)
+        tokens = []
+        
+        for path, node in tree:
+            node_type = type(node).__name__
+            
+            # Map Java nodes to your established generic tokens
+            if isinstance(node, javalang.tree.VariableDeclarator) or isinstance(node, javalang.tree.MemberReference):
+                tokens.append("Name_ID")
+            elif isinstance(node, javalang.tree.Literal):
+                tokens.append("Constant_CONST")
+            elif isinstance(node, javalang.tree.MethodDeclaration):
+                tokens.append("FunctionDef_FUNC")
+            elif isinstance(node, javalang.tree.MethodInvocation):
+                tokens.append("Call_CALL")
+            elif isinstance(node, javalang.tree.ClassDeclaration):
+                tokens.append("ClassDef_CLASS")
+            else:
+                tokens.append(node_type)
+                
+        return tokens
+    except (javalang.parser.JavaSyntaxError, javalang.tokenizer.LexerError):
+        return []
+
+# ==============================
+# DOCUMENT BUILDER
+# ==============================
+def code_to_document(code, filename):
+    """
+    Routes the code to the correct parser based on file extension,
+    then converts AST tokens into a flat, space-separated string.
+    """
+    if filename.endswith('.java'):
+        tokens = get_java_ast_tokens(code)
+    else:
+        # Default to Python parsing for .py and .txt
+        tokens = get_python_ast_tokens(code)
+        
     return " ".join(tokens)
 
 # ==============================
@@ -87,18 +126,21 @@ def index():
             
             with open(path, 'r', encoding="utf-8", errors="ignore") as f:
                 content = f.read()
-                doc = code_to_document(content)
-                if doc:
+                
+                # Pass the filename so the system knows which parser to use
+                doc = code_to_document(content, filename)
+                
+                if doc.strip(): # Ensure the document isn't empty
                     file_data.append({"name": filename, "doc": doc})
 
         if len(file_data) < 2:
-            return render_template('index.html', file_count=len(file_data), results=[], error="At least 2 valid Python files are required.")
+            return render_template('index.html', file_count=len(file_data), results=[], error="At least 2 valid Python or Java files are required.")
 
         # 2. Global Batch Vectorization
         documents = [f['doc'] for f in file_data]
         filenames = [f['name'] for f in file_data]
 
-        # Fixed: TF-IDF now correctly handles the 4-gram sliding window
+        # TF-IDF handles the 4-gram sliding window
         vectorizer = TfidfVectorizer(ngram_range=(4, 4), sublinear_tf=True)
         
         try:
